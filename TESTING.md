@@ -4,6 +4,11 @@ This project is validated by running the same 8 queries through **Mini SQL
 Engine** and through **sqlite3** (the reference implementation) and
 confirming the results match. The sample data lives in `tests/`:
 
+Queries 1–7 below are also automated: `tests/run_tests.py` (or the
+`tests/run_tests.sh` wrapper) runs each one through both engines and
+diffs the results, printing PASS/FAIL per query — see "Automated
+correctness harness" at the bottom of this file.
+
 | File                      | Rows    | Purpose                                   |
 |----------------------------|---------|--------------------------------------------|
 | `tests/employees.csv`      | 15      | functional tests (WHERE/JOIN/GROUP BY/...) |
@@ -252,3 +257,44 @@ g++ -O2 -std=c++17 minisql.cpp -o minisql
 and, for comparison, run the matching sqlite3 block shown under each
 query (after the one-time `CREATE TABLE` + `.import --skip 1` setup
 described at the top of this file).
+
+---
+
+## Automated correctness harness
+
+`tests/run_tests.py` does the Q1–Q7 cross-check above automatically: for
+each query it runs it through the real `minisql` binary and through
+`sqlite3`, parses both outputs into rows of fields, and compares them
+(numeric fields with a small tolerance, to tolerate the two engines'
+different double-formatting — see the file's top comment for why that
+matters). It builds `minisql` itself if the binary isn't present yet, so
+it works straight after cloning.
+
+```bash
+python3 tests/run_tests.py
+# or, if sqlite3 isn't on PATH:
+SQLITE3_BIN=/path/to/sqlite3 python3 tests/run_tests.py
+# equivalently:
+./tests/run_tests.sh
+```
+
+Expected output:
+
+```
+PASS   Q1 SELECT * (storage + projection)
+PASS   Q2 WHERE string equality
+PASS   Q3 WHERE ... AND ... numeric
+PASS   Q4 JOIN + predicate pushdown
+PASS   Q5 GROUP BY + COUNT/AVG
+PASS   Q6 ORDER BY DESC + LIMIT
+PASS   Q7 GROUP BY + MIN/MAX
+
+7/7 passed
+```
+
+It exits with status 1 if anything fails, so it can be dropped straight
+into a CI pipeline. Q8 (the 100k-row performance query) is deliberately
+left out of the automated diff: two rows tie on `amount`, and the two
+engines break that tie in opposite (equally valid) order, which would
+make a naive positional diff flag a false failure — see Q8 above for why
+that's expected, not a bug.

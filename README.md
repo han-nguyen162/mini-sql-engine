@@ -61,6 +61,8 @@ tests/
   departments.csv         4-row table to JOIN against employees.csv
   sales_large.csv         100,000-row generated table (for the performance test)
   gen_large_csv.py        regenerates sales_large.csv (seeded, reproducible)
+  run_tests.py            automated harness: diffs minisql vs sqlite3 per query, PASS/FAIL
+  run_tests.sh            thin wrapper around run_tests.py
 TESTING.md                8 test queries, cross-checked against sqlite3, + perf numbers
 ```
 
